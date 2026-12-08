@@ -1628,6 +1628,9 @@ pub enum InvoicesPaymentSettingsPaymentMethodTypes {
     Sofort,
     UsBankAccount,
     WechatPay,
+    /// A type this crate doesn't know; Stripe adds payment method types over time.
+    #[serde(other)]
+    Unknown,
 }
 
 impl InvoicesPaymentSettingsPaymentMethodTypes {
@@ -1653,6 +1656,7 @@ impl InvoicesPaymentSettingsPaymentMethodTypes {
             InvoicesPaymentSettingsPaymentMethodTypes::Sofort => "sofort",
             InvoicesPaymentSettingsPaymentMethodTypes::UsBankAccount => "us_bank_account",
             InvoicesPaymentSettingsPaymentMethodTypes::WechatPay => "wechat_pay",
+            InvoicesPaymentSettingsPaymentMethodTypes::Unknown => "unknown",
         }
     }
 }
@@ -1722,9 +1726,11 @@ pub enum TaxIdType {
     ThVat,
     TwVat,
     UaVat,
-    Unknown,
     UsEin,
     ZaVat,
+    /// Stripe's `unknown`, and any type this crate doesn't know; Stripe adds tax ID types over time.
+    #[serde(other)]
+    Unknown,
 }
 
 impl TaxIdType {

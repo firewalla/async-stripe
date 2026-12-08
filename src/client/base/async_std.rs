@@ -6,7 +6,7 @@ use http_types::{Request, StatusCode};
 use serde::de::DeserializeOwned;
 
 use crate::client::request_strategy::{Outcome, RequestStrategy};
-use crate::error::{ErrorResponse, StripeError};
+use crate::error::StripeError;
 
 pub type Response<T> = Pin<Box<dyn Future<Output = Result<T, StripeError>> + Send>>;
 
@@ -99,12 +99,7 @@ async fn send_inner(
 
                 if !status.is_success() {
                     tries += 1;
-                    last_error = serde_json::from_slice(&bytes)
-                        .map(|mut e: ErrorResponse| {
-                            e.error.http_status = status.into();
-                            StripeError::from(e.error)
-                        })
-                        .unwrap_or_else(StripeError::from);
+                    last_error = StripeError::from_response(status.into(), &bytes);
                     last_status = Some(status);
                     last_retry_header = retry;
 

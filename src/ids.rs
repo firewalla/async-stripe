@@ -542,7 +542,7 @@ def_id!(ProductId: String); // N.B. A product id can be user-provided so can be 
 def_id!(PromotionCodeId, "promo_"); // N.B. A product id can be user-provided so can be any arbitrary string
 def_id!(QuoteId, "qt_");
 def_id!(RecipientId: String); // FIXME: This doesn't seem to be documented yet
-def_id!(RefundId, "re_");
+def_id!(RefundId, "re_" | "pyr_"); // "pyr_": refund of a non-card "py_" charge (e.g. Link)
 def_id!(ReserveTransactionId: String);
 def_id!(ReviewId, "prv_");
 def_id!(ScheduledQueryRunId, "sqr_");
@@ -649,5 +649,13 @@ mod tests {
                 "invalid `ChargeId`, expected id to start with \"ch_\" or \"py_\""
             );
         }
+    }
+
+    #[test]
+    fn test_parse_refund() {
+        assert!("re_123".parse::<RefundId>().is_ok());
+        // a refund of a "py_" charge (e.g. Link)
+        assert!("pyr_123".parse::<RefundId>().is_ok());
+        assert!("zz_123".parse::<RefundId>().is_err());
     }
 }

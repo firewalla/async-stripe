@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 use tokio::time::sleep;
 
 use crate::client::request_strategy::{Outcome, RequestStrategy};
-use crate::error::{ErrorResponse, StripeError};
+use crate::error::StripeError;
 
 #[cfg(feature = "hyper-rustls")]
 mod connector {
@@ -127,12 +127,7 @@ async fn send_inner(
 
                 if !status.is_success() {
                     tries += 1;
-                    last_error = serde_json::from_slice(&bytes)
-                        .map(|mut e: ErrorResponse| {
-                            e.error.http_status = status.into();
-                            StripeError::from(e.error)
-                        })
-                        .unwrap_or_else(StripeError::from);
+                    last_error = StripeError::from_response(status.into(), &bytes);
                     last_status = Some(status.into());
                     last_retry_header = retry;
                     continue;
@@ -263,6 +258,44 @@ mod tests {
             Err(StripeError::Stripe(x)) => println!("{:?}", x),
             _ => panic!("Expected stripe error {:?}", res),
         }
+    }
+
+    #[tokio::test]
+    async fn error_reply_keeps_status() {
+        let client = TokioClient::new();
+        let server = MockServer::start_async().await;
+
+        let lock = server.mock(|when, then| {
+            when.method(GET).path("/v1/customers/cus_1");
+            then.status(429).body(
+                r#"{"error":{"code":"lock_timeout","message":"This object cannot be accessed right now.","type":"invalid_request_error"}}"#,
+            );
+        });
+        let gateway = server.mock(|when, then| {
+            when.method(GET).path("/v1/customers/cus_2");
+            then.status(502).body("<html>Bad Gateway</html>");
+        });
+
+        let req = Request::get(Url::parse(&server.url("/v1/customers/cus_1")).unwrap());
+        match client.execute::<()>(req, &RequestStrategy::Once).await {
+            Err(StripeError::Stripe(x)) => {
+                assert_eq!(x.http_status, 429);
+                assert_eq!(x.code, Some(crate::ErrorCode::LockTimeout));
+            }
+            res => panic!("Expected stripe error {:?}", res),
+        }
+
+        let req = Request::get(Url::parse(&server.url("/v1/customers/cus_2")).unwrap());
+        match client.execute::<()>(req, &RequestStrategy::Once).await {
+            Err(StripeError::ClientError(msg)) => {
+                assert!(msg.starts_with("HTTP 502 "), "{}", msg);
+                assert!(!msg.contains("Bad Gateway"), "{}", msg);
+            }
+            res => panic!("Expected client error {:?}", res),
+        }
+
+        lock.assert_hits_async(1).await;
+        gateway.assert_hits_async(1).await;
     }
 
     #[tokio::test]

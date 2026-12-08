@@ -1936,6 +1936,9 @@ pub enum PaymentMethodType {
     Sofort,
     UsBankAccount,
     WechatPay,
+    /// A type this crate doesn't know; Stripe adds payment method types over time.
+    #[serde(other)]
+    Unknown,
 }
 
 impl PaymentMethodType {
@@ -1968,6 +1971,7 @@ impl PaymentMethodType {
             PaymentMethodType::Sofort => "sofort",
             PaymentMethodType::UsBankAccount => "us_bank_account",
             PaymentMethodType::WechatPay => "wechat_pay",
+            PaymentMethodType::Unknown => "unknown",
         }
     }
 }
