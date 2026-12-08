@@ -2196,6 +2196,9 @@ pub enum SubscriptionsResourcePaymentSettingsPaymentMethodTypes {
     Sofort,
     UsBankAccount,
     WechatPay,
+    /// A type this crate doesn't know; Stripe adds payment method types over time.
+    #[serde(other)]
+    Unknown,
 }
 
 impl SubscriptionsResourcePaymentSettingsPaymentMethodTypes {
@@ -2227,6 +2230,7 @@ impl SubscriptionsResourcePaymentSettingsPaymentMethodTypes {
                 "us_bank_account"
             }
             SubscriptionsResourcePaymentSettingsPaymentMethodTypes::WechatPay => "wechat_pay",
+            SubscriptionsResourcePaymentSettingsPaymentMethodTypes::Unknown => "unknown",
         }
     }
 }

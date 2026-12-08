@@ -124,9 +124,11 @@ pub enum TaxIdType {
     ThVat,
     TwVat,
     UaVat,
-    Unknown,
     UsEin,
     ZaVat,
+    /// Stripe's `unknown`, and any type this crate doesn't know; Stripe adds tax ID types over time.
+    #[serde(other)]
+    Unknown,
 }
 
 impl TaxIdType {
